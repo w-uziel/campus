@@ -1,0 +1,188 @@
+## Overview
+
+- Add **Digital** as a third visual style beside Sketch and Professional.
+- Model its visual language on Nodebuster while preserving School View's layouts and school workflows.
+- Original request: “Let's add a new digital theme. Should be modeled after the game Node Buster. Be very satisfying like Node Buster. Tons of animations. Use REA to reverse engineer the UI of Node Buster. Blueprint mode default”.
+- Use official footage and public online references; purchasing or installing the game is outside this plan.
+- Use near-black/navy surfaces with cyan, green, magenta, and yellow accents, plus a crisp light variant.
+- Use pixel or monospace headings, labels, and counters; keep body text clean and readable.
+- Combine structured connections near panels with drifting geometric nodes in open space.
+- Animate navigation, controls, cards, menus, progress, background nodes, and assignment actions.
+- Fracture the whole assignment surface on completion; use local recoil while keeping the page steady.
+- Keep the normal cursor, with nearby node reactions and brief sparks or trails around controls.
+- Include optional synthesized sounds, initially off. Sound character remains an assumption to refine.
+- Keep existing data, material downloads, feedback, teacher actions, course reordering, and other themes intact.
+- Add no XP, combos, streaks, currencies, collectible energy, or changes to academic calculations.
+- Reference: [Nodebuster's official Steam page](https://store.steampowered.com/app/3107330/Nodebuster/).
+- Reference: [official upgrade-tree screenshot](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3107330/ss_e3142b38150fbc49492892fdaae6e4e76f1207a3.1920x1080.jpg?t=1746551295), located through public image search.
+- Evidence status: public screenshot references establish the geometric node-and-connection direction. No successful animated capture or game-code analysis has been completed.
+- REA status: `capture_browser_scenario` launched Chromium but navigation failed before the initial capture. The temporary browser was terminated.
+- Diagnostics: REA's Codex registration and Node runtime passed its doctor check; a separate Steam fetch timed out resolving the host. The precise REA navigation failure remains unresolved.
+- Treat all effect timings and animation mechanics below as School View design proposals, not recovered Nodebuster internals.
+
+## Expected behavior
+
+- Settings → Appearance → Visual style offers Sketch, Professional, and Digital; Sketch remains the default.
+- Digital applies throughout the dashboard, assignments, calendar, courses, materials, grades, notifications, settings, and feedback.
+- Visual style, System/Light/Dark color preference, and Alive/Muted/Dead motion preference remain independent and persistent.
+- Reloading Digital starts with the correct palette and browser theme color, without a Sketch flash.
+- Dark mode uses luminous accents against navy-black surfaces; light mode uses darker saturated accents against pale surfaces.
+- Preserve existing status meanings and course colors. Do not use color alone to distinguish states.
+- Panels have precise outlined edges and geometric details; remove paper grain, hand-drawn contours, scribbles, and random rotations from Digital.
+- Body text, assignment descriptions, forms, dates, and tables remain readable without distortion or flicker.
+- Alive: staggered page/panel entrances, border pulses, responsive press feedback, animated connections, progress sweeps, and ambient node drift.
+- Muted: no drift, particles, fracture, recoil, trails, or looping movement; retain brief fades and color feedback.
+- Dead: actions and visual changes are immediate; no decorative animations, transitions, or background scene.
+- Preserve the existing explicit coolness preference behavior, including its precedence over device reduced-motion settings.
+- Pointer reactions work with fine pointers; touch and keyboard users receive equivalent press/focus feedback without needing hover.
+- Background connections cluster around panel edges; loose nodes occupy open space without obscuring text or controls.
+- Completion fractures the affected row into geometric pieces, then reveals its updated state or the list beneath it.
+- Completion targets the dashboard row, assignment-list row, calendar event, or assignment-detail heading; never fracture the whole page.
+- Persist the action immediately through existing demo setters. The visual overlay can outlive a row that leaves the active list.
+- Existing archive rules determine whether a completed assignment disappears. Calendar and detail surfaces may remain visible with their updated state.
+- Status-select completion and mock submission use the same Digital completion feedback as the checkbox, without changing their current meanings.
+- Undoing completion or restoring dismissed work uses a short reassembly/highlight effect; graded completion remains locked as today.
+- Dismissal uses a distinct geometric dissolve rather than a success burst; keep “I am not going to do this” and existing dismissal semantics.
+- Digital animations never delay navigation, submission state, downloading, copying, or feedback delivery.
+- Optional sound has its own persistent switch in Appearance, visible for Digital and off on first use.
+- Sound runs only for explicit user interactions in Digital; no startup, hover, background, restore-from-storage, or cross-tab playback.
+- Proposed sound default: tight digital ticks, glassy pops, and a short ascending completion tone. Muted uses reduced feedback; Dead is silent.
+- Failed or blocked audio initialization leaves all visual and school functionality usable.
+- Switching style or motion level stops obsolete effects and sounds promptly, including effects already in flight.
+
+## Implementation plan
+
+- `lib/theme.ts`:
+  - Extend `VisualStyle` with `"digital"`, update `isVisualStyle`, and add dark/light entries in `THEME_COLORS`.
+  - Update `THEME_INIT_SCRIPT` to recognize saved Digital before hydration.
+  - Add a separate sound-preference key and validator; retain all existing storage keys and defaults.
+- `components/theme-provider.tsx`:
+  - Extend `ThemeContextValue` and appearance snapshots with the sound preference and setter.
+  - Extend safe storage reads and cross-tab synchronization, including cleared storage.
+  - Let Digital use its own palette-transition policy while preserving Sketch and Professional behavior.
+  - Keep browser audio resources in the effects runtime rather than the appearance state.
+- `app/settings/page.tsx`:
+  - Add the Digital option and replace the two-style active-description conditional with an exhaustive label map.
+  - Add the Digital sound switch and concise description; preserve color and coolness controls.
+  - Ensure three style choices and the additional sound control fit narrow screens.
+- `app/globals.css`:
+  - Keep shared structure and responsive layout; scope Sketch-only textures, rotations, and decorations explicitly to Sketch where necessary.
+  - Audit `html:not([data-style="professional"])` selectors, generic pseudo-elements, and inherited Sketch animations.
+  - Provide explicit icon visibility rules for all three styles.
+  - Extend Muted fade/transition rules to Digital without weakening Dead or drag behavior.
+- New `app/digital.css`:
+  - Define Digital-only dark/light tokens, type hierarchy, outlined surfaces, geometric details, controls, tables, menus, and status treatments.
+  - Cover header/search/popovers, course cards, assignments, calendar, materials, grades/What-If, notifications, settings, and feedback.
+  - Define motion variables and bounded CSS/WAAPI effects; avoid blanket `transition: all`.
+  - Proposed tuning ranges: presses 80–120 ms, hover/focus 120–180 ms, entrances 200–350 ms, fracture 450–650 ms.
+  - Keep all decorative movement subordinate to the coolness setting and avoid taking over positioning or drag transforms.
+- `components/ui/sketch-icon.tsx`:
+  - Reuse its existing crisp Lucide icon output for Digital with squared treatment; retain Sketch drawings and Professional icons.
+  - Avoid a broad icon-component rename or a second icon dependency.
+- `components/ui/chaos-layer.tsx`:
+  - Ensure Sketch doodles render only for Sketch; Digital mounts its own scene.
+- New `lib/digital-effects.ts`:
+  - Define `DigitalEffectKind`, `DigitalEffectRequest`, and `DigitalMotionPolicy` for hover/press, completion, undo, dismissal, restore, navigation, and value changes.
+  - Centralize effect presets, deterministic scene seeds, particle/shard limits, lifetimes, and coolness policy.
+  - Keep effects presentation-only; never derive or mutate academic data here.
+- New `components/digital-effects-provider.tsx`:
+  - Expose `useDigitalEffects` with `emitEffect` and `runAssignmentAction`.
+  - Measure/capture the initiating surface, invoke the existing mutation once immediately, then animate the detached presentation.
+  - Own an overlay host, a bounded effect queue, and limited delegated press/focus feedback for existing controls.
+  - Avoid duplicate bursts/sounds when explicit completion handlers also pass through delegated control feedback.
+  - Clear transient effects on navigation, theme changes, visibility loss, and unmount; cancel timers, observers, and animation handles.
+- New `components/ui/digital-scene.tsx`:
+  - Render an `aria-hidden`, pointer-transparent canvas behind readable UI surfaces.
+  - Use one `requestAnimationFrame` loop, refs for pointer state, and cached panel bounds measured on resize/layout changes.
+  - Cap nodes, connection distance, particle counts, and device-pixel ratio; use spatial limits rather than connecting every pair.
+  - Pause while hidden; reduce density on small screens; stop and release resources outside Digital/Alive.
+  - Use native Canvas APIs; add no animation framework solely for this theme.
+- New `components/ui/digital-assignment-effect.tsx`:
+  - Build a small bounded set of clipped visual fragments from the affected surface and animate them in the overlay host.
+  - Keep replicas inert, `aria-hidden`, without duplicate IDs or active form controls; remove them after animation.
+  - Freeze captured geometry and colors for the effect; cancel cleanly on scroll/resize or a change of theme/motion policy.
+  - Provide a highlight/fade fallback when capture, animation APIs, or the initiating surface are unavailable.
+- New `lib/digital-audio.ts`:
+  - Lazily create/resume Web Audio from an explicit sound-enabled user gesture.
+  - Synthesize short cues with envelopes, a master gain, and a small concurrency limit.
+  - Catch unavailable/suspended audio; stop scheduled voices and release resources when disabled or outside Digital.
+- `components/ui/assignment-done.tsx`:
+  - Add the Digital branch through `runAssignmentAction`; keep checked/locked semantics and event propagation behavior.
+  - Guard rapid repeat activation without making data persistence depend on an animation timeout.
+  - Keep Sketch's existing drawing and Professional's immediate path intact.
+- `components/ui/assignment-dismiss.tsx`:
+  - Route Digital through the geometric dismissal effect and immediate existing setter.
+  - Keep Sketch's scratch-out path, Professional behavior, overdue eligibility, and restore semantics.
+- `components/assignment-list.tsx`, `components/assignment-detail.tsx`, `components/calendar-view.tsx`:
+  - Mark the intended effect surfaces with stable data attributes where existing classes are insufficient.
+  - Route explicit completion status changes, mock submission, and restoration through the effect helper.
+  - Preserve filtering, archive membership, forms, keyboard behavior, and current mock-submission copy.
+- `components/dashboard.tsx`:
+  - Register panel anchors for the scene and stable value hooks for existing progress counters.
+  - Enable normal sortable settling for Digital/Alive; preserve direct dragging and keyboard reordering in all modes.
+  - Keep hover/recoil on an inner surface so it does not overwrite the sortable wrapper transform.
+- `components/app-header.tsx` and `components/notification-list.tsx`:
+  - Add explicit feedback hooks only for dynamic read/count changes that CSS and delegated controls cannot cover.
+  - Preserve search, navigation, popup positioning, notification state, and link behavior.
+- `app/layout.tsx`:
+  - Import Digital styles and mount the effects provider within the existing theme/demo tree.
+  - Keep the root layout a Server Component; browser resources stay in client components.
+  - Use the monospace fallback stack initially; add local licensed display-font files only if the visual pass needs them.
+- New `tests/digital-theme.test.mjs`:
+  - Follow the repository's existing Node test approach for theme initialization, policy, defaults, and effect/mutation behavior.
+  - Add browser checks using the available runtime rather than installing a new framework just for this change.
+- Existing `components/demo-provider.tsx`, `lib/types.ts`, `lib/utils.ts`, material-export code, and feedback server code:
+  - Reuse their current contracts; no academic schema, archive-rule, export, or backend change is planned.
+- Before implementation, follow the installed Next.js guides for client boundaries, global CSS, and fonts under `node_modules/next/dist/docs/01-app/`.
+
+## Implementation phases
+
+- **Phase 1 — Reference and foundation:**
+  - Reattempt REA observation of official screenshots/trailer if browser access becomes usable; record exact source and timestamps for any observed effects.
+  - Do not repeat the unchanged failed capture or claim footage analysis without a successful result.
+  - Establish the static dark/light Digital theme, typography, icon rules, Settings selection, and no-flash persistence.
+  - Result: a usable third style with current workflows intact, even if online animation capture remains blocked.
+- **Phase 2 — Motion system and ambient scene:**
+  - Add the bounded effects provider, mixed circuit/node background, entrances, pointer reactions, focus/press feedback, and progress treatments.
+  - Implement Alive/Muted/Dead behavior and cleanup before extending action effects.
+  - Result: Digital feels animated throughout and remains usable by keyboard and touch.
+- **Phase 3 — Assignment satisfaction:**
+  - Add row/event/heading fracture, dismissal dissolve, and undo/restore feedback across all existing assignment surfaces.
+  - Persist actions immediately; verify navigation, rapid interaction, and interruption cases.
+  - Result: completion has a coherent visual payoff without changing assignment semantics.
+- **Phase 4 — Optional sound and remaining surfaces:**
+  - Add the persisted sound switch, user-gesture audio initialization, cue deduplication, and silent fallbacks.
+  - Finish materials, grades/What-If, feedback, notification, and popup styling using the shared visual system.
+  - Result: the theme is complete across the app, with opt-in sound.
+- **Phase 5 — Verification and tuning:**
+  - Run focused automated checks and full interaction/browser regression coverage.
+  - Tune timings, glow, density, and audio against actual renderings and performance recordings.
+  - Report static checks, browser observations, unresolved reference capture, and any browser limitations separately.
+
+## Testing strategy
+
+- Plan-only verification: check this file's six-section structure, chosen answers, source links, real repository integration points, and absence of implementation edits.
+- Unit checks during implementation: Digital style validation, both theme colors, initialization from saved storage, invalid/blocked storage, sound-off defaults, and all motion policies.
+- Interaction checks: mutation occurs exactly once even if fracture capture fails, animation rejects, the route unmounts, or effects are disabled mid-action.
+- Browser matrix: Sketch/Professional/Digital × light/dark × Alive/Muted/Dead, with focused full coverage for Digital.
+- Persistence checks: hard reload, system-theme changes, rapid style/color changes, storage events, and cleared storage; inspect hydration warnings and first-paint appearance.
+- Completion checks: dashboard, global/course assignment lists, month/week calendar, and detail heading; checkbox, completion select, mock submit, undo, dismissal, and restore.
+- Verify archived counts and real stored statuses; reload after each representative action. Do not infer data success from a burst.
+- Verify no celebration on hydration, initial render, passive data synchronization, already-complete items, or locked graded work.
+- Motion checks: Muted has only brief stationary feedback; Dead has no CSS, WAAPI, canvas, or audio effects; drag still follows pointer/keyboard normally.
+- Audio checks: starts off, unlocks from user interaction, persists its setting, does not double-trigger, and stops when disabled or when leaving Digital.
+- Visual checks: desktop and narrow layouts, long titles, empty lists, overlays, search, native selects, table scrolling, and focus outlines.
+- Check left and right course cards separately; verify drag transforms do not conflict with local recoil or hover.
+- Accessibility checks: native cursor, keyboard action equivalence, readable contrast in both palettes, non-color status cues, and decorative overlays absent from the accessibility tree.
+- Performance checks: record idle, pointer movement, and repeated completions; verify one scene loop, bounded resources, no React rerender per pointer frame, and no accumulating nodes/listeners/voices.
+- Target smooth rendering at a 60 Hz display; reduce density if profiling shows persistent frame drops. Treat this as a target until measured.
+- Regression checks: material downloads/copy, teacher contact actions, feedback drafts/submission, What-If calculations, notifications, and course order persistence.
+- Run `./node_modules/.bin/tsc --noEmit --incremental false`, targeted ESLint, focused Node tests, `git diff --check`, and `./node_modules/.bin/next build --webpack` after implementation.
+- Verify Chromium interactions; inspect Safari/WebKit and touch behavior when available, and report untested browsers explicitly.
+- Preserve unrelated dirty files; do not reset, stash, broadly reformat, or overwrite existing work during implementation.
+
+## Open questions
+
+- **Sound character:** the last sound question was unanswered. Proposed default is tight digital ticks, glassy pops, and short ascending completion tones; change this freely during refinement.
+- **Reference capture:** exact Nodebuster animation timing and behavior remain unverified because the REA/browser capture failed. Successful official-footage observation would refine the proposed timings, but buying the game is not required.
+- **Visual tuning:** final glow strength, particle density, and fracture timing should be chosen from the first working renderings; the ranges above are implementation starting points.

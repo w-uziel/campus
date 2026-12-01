@@ -1,12 +1,13 @@
+import { createDemoGradebooks, createDemoHistory } from "./mock-gradebooks";
 import type { Assignment, CalendarEvent, Course, Material, Notification, WidgetConfig } from "./types";
 
 export const student = { name: "Alex Morgan", initials: "AM", school: "Riverside High School" };
 
 export const courses: Course[] = [
-  { id: "ap-biology", name: "AP Biology", shortName: "BIO", color: "#9CB58B", teacher: "Ms. Rivera", room: "B214", grade: 94, letter: "A", meeting: "Period 1 · 8:10 AM" },
-  { id: "us-history", name: "U.S. History", shortName: "HIS", color: "#C69078", teacher: "Mr. Thompson", room: "C108", grade: 88, letter: "B+", meeting: "Period 2 · 9:05 AM" },
-  { id: "precalculus", name: "Precalculus", shortName: "MAT", color: "#7D9FB8", teacher: "Dr. Shah", room: "A302", grade: 91, letter: "A-", meeting: "Period 4 · 11:20 AM" },
-  { id: "english-11", name: "English 11", shortName: "ELA", color: "#AE8EBA", teacher: "Ms. Greene", room: "D201", grade: 93, letter: "A", meeting: "Period 6 · 1:45 PM" },
+  { id: "ap-biology", name: "AP Biology", shortName: "BIO", color: "#9CB58B", teachers: [{ name: "Ms. Rivera", email: "mrivera@heschel.org" }, { name: "Dr. Lin", email: "alin@heschel.org" }], room: "B214", grade: 94, letter: "A", meeting: "Period 1 · 8:10 AM" },
+  { id: "us-history", name: "U.S. History", shortName: "HIS", color: "#C69078", teachers: [{ name: "Mr. Thompson", email: "jthompson@heschel.org" }], room: "C108", grade: 88, letter: "B+", meeting: "Period 2 · 9:05 AM" },
+  { id: "precalculus", name: "Precalculus", shortName: "MAT", color: "#7D9FB8", teachers: [{ name: "Dr. Shah", email: "nshah@heschel.org" }], room: "A302", grade: 91, letter: "A-", meeting: "Period 4 · 11:20 AM" },
+  { id: "english-11", name: "English 11", shortName: "ELA", color: "#AE8EBA", teachers: [{ name: "Ms. Greene", email: "agreene@heschel.org" }], room: "D201", grade: 93, letter: "A", meeting: "Period 6 · 1:45 PM" },
 ];
 
 export const assignments: Assignment[] = [
@@ -43,19 +44,19 @@ export const notifications: Notification[] = [
 
 export const materials: Record<string, Material[]> = {
   "ap-biology": [
-    { id: "bio-f1", title: "Unit 3 · Cellular Energetics", type: "folder", children: [
+    { id: "bio-f1", title: "Unit 3 · Cellular Energetics", type: "folder", folderColor: "#4a90d9", children: [
       { id: "bio-p1", title: "Cell Respiration Overview", type: "page" },
       { id: "bio-p2", title: "Lab Data Template.pdf", type: "file" },
       { id: "bio-a1", title: "Cell Respiration Lab", type: "assignment" },
     ] },
-    { id: "bio-f2", title: "Unit 4 · Genetics", type: "folder", children: [
+    { id: "bio-f2", title: "Unit 4 · Genetics", type: "folder", folderColor: "#67a84b", children: [
       { id: "bio-p3", title: "Punnett Square Practice", type: "link" },
       { id: "bio-p4", title: "Genetics Study Guide.pdf", type: "file" },
     ] },
   ],
-  "us-history": [{ id: "his-f1", title: "Reconstruction", type: "folder", children: [{ id: "his-p1", title: "Primary Sources", type: "page" }, { id: "his-p2", title: "Chapter 7 Slides.pdf", type: "file" }] }],
-  precalculus: [{ id: "math-f1", title: "Trigonometry", type: "folder", children: [{ id: "math-p1", title: "Unit Circle Reference", type: "file" }, { id: "math-p2", title: "Desmos Practice", type: "link" }] }],
-  "english-11": [{ id: "ela-f1", title: "The Great Gatsby", type: "folder", children: [{ id: "ela-p1", title: "Reading Calendar", type: "page" }, { id: "ela-p2", title: "Essay Rubric.pdf", type: "file" }] }],
+  "us-history": [{ id: "his-f1", title: "Reconstruction", type: "folder", folderColor: "#e6ae34", children: [{ id: "his-p1", title: "Primary Sources", type: "page" }, { id: "his-p2", title: "Chapter 7 Slides.pdf", type: "file" }] }],
+  precalculus: [{ id: "math-f1", title: "Trigonometry", type: "folder", folderColor: "#8c6bb1", children: [{ id: "math-p1", title: "Unit Circle Reference", type: "file" }, { id: "math-p2", title: "Desmos Practice", type: "link" }] }],
+  "english-11": [{ id: "ela-f1", title: "The Great Gatsby", type: "folder", folderColor: "#df7854", children: [{ id: "ela-p1", title: "Reading Calendar", type: "page" }, { id: "ela-p2", title: "Essay Rubric.pdf", type: "file" }] }],
 };
 
 export const defaultWidgets: WidgetConfig[] = [
@@ -67,3 +68,6 @@ export const defaultWidgets: WidgetConfig[] = [
   { id: "calendar", visible: false, size: "small" },
   { id: "progress", visible: false, size: "small" },
 ];
+
+export const gradebooks = createDemoGradebooks(courses, assignments);
+export const gradeHistory = createDemoHistory(gradebooks);

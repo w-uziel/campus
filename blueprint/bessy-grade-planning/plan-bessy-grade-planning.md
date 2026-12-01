@@ -1,0 +1,239 @@
+# Bessy-style grade planning
+
+## Overview
+
+- Replicate Bessy's what-if gradebook and final-grade calculator within School View's existing design.
+- Add current-term GPA calculations, course/GPA goals, grade history, and goal comparisons.
+- Keep recorded grades read-only. Store hypothetical scores and drops in a separate local scenario.
+- Build against complete, realistic demo gradebooks. Prepare a data contract for a future Schoology connection; do not implement that connection here.
+- Preserve existing course navigation, downloads, teacher contacts, assignment workflow, themes, and unrelated checkout changes.
+- Treat the following as the confirmed refined request:
+  - Original request: “Blueprint default. Let's replicate Bessy. feel free to use REA”
+  - Add what-if controls inside the gradebook and retain optional quick sliders.
+  - Automatically save one scenario per course on this device, with Reset Everything.
+  - Use complete demo gradebooks and prepare for a future Schoology connection.
+  - Support weighted categories, points/percentage averaging, automatic drops, extra credit, missing/excused grades, and grading periods.
+  - Keep recorded grades read-only; store hypothetical changes separately.
+  - Require an explicit What-if mode.
+  - Let students toggle whether labeled projections also appear outside the simulator.
+  - Solve for the required score on any ungraded or hypothetical assignment, including finals.
+  - Add a GPA calculator.
+  - Add grade and goal-grade charts.
+  - Support weighted/unweighted GPA with configurable scales, credits, and AP/Honors bonuses.
+  - Calculate current-term recorded and projected GPA.
+  - Show grade history with goal lines and cross-course current/projected/goal comparisons.
+  - Connect course-grade and overall GPA targets to the score-needed calculator.
+  - For GPA targets, solve for a selected course and assignment while holding other scenarios fixed.
+  - Base quick-slider calculations on the active scenario.
+  - Accept course goals as percentages or letter grades using the configured scale.
+- Use evidence to establish the behavior to reproduce:
+  - [Bessy FAQ](https://www.bessy.io/faq): edit/drop assignments, add hypothetical assignments within categories, and open a course's final calculator.
+  - [Bessy final calculator announcement](https://www.bessy.io/blog/final-grade-calculator), dated December 5, 2023: required final scores incorporate existing coursework and what-if changes.
+  - [Public Bessy gradebook bundle](https://www.bessy.io/_next/static/chunks/pages/grades/%5Bsection_id%5D-4089da7701c34d62.js): static inspection found undrop, individual/category/full resets, hypothetical assignment rename/delete, and grade-difference indicators.
+  - REA parent evidence: `ev_a3ac6c3097f28bd07fbee5cf0f7e74501fba15e5664f3931ec253612d70c5506`.
+  - REA coverage: one 29,188-byte gradebook bundle, seven recovered modules, no parse failures; semantic coverage remains partial. No authenticated/runtime gradebook test occurred.
+  - The inspected Bessy UI gates its final calculator on `is_course_weighted`. School View will also support points-based assignment targets, as requested.
+  - Bessy's exact formulas, persistence, exception handling, and rounding were not established by that inspection.
+  - Follow [Schoology calculation documentation](https://uc.powerschool-docs.com/en/schoology/latest/grade-calculations) and [category fields](https://developer.schoology.com/api-documentation/rest-api-v1/grading-categories/) for source-compatible calculations; verify remaining rule details before implementing them.
+
+## Expected behavior
+
+- Recorded grades remain visible and cannot be edited by students.
+- A course initially opens with What-if mode off. Turning it on reveals hypothetical controls inside the gradebook.
+- Turning What-if mode off hides editing controls without discarding the saved scenario.
+- Original earned scores, possible points, source exceptions, and submission/completion state remain unchanged by every simulation action.
+- Students can try a score for an existing assignment, drop/undrop an assignment, and add multiple hypothetical assignments to categories and periods.
+- Added assignments can be renamed or deleted. Existing source assignments can only be hypothetically excluded, never deleted from the recorded gradebook.
+- Individual assignment changes, category changes, and the entire scenario can be reset independently.
+- Show current and projected category/course grades, with signed percentage-point differences and clear hypothetical labels.
+- Automatically save one scenario per course locally. Navigating or refreshing retains valid changes; no account synchronization is added.
+- Keep the projection-display toggle independent of What-if editing mode.
+- With projections hidden outside the simulator, dashboard/course summary grades show recorded values only.
+- With projections enabled outside the simulator, show projections beside recorded grades on the dashboard, main Grades page, and course header. Never replace the recorded value.
+- Continue using current assignment completion/dismissal controls for task planning; they must not change grade calculations.
+- Support total-points courses and weighted-category courses, including the configured points or percentage calculation within each category.
+- Apply configured automatic drops, extra credit, missing/excused handling, grading-period weights, final components, and rounding rules.
+- Distinguish ungraded work from a recorded zero. Do not treat overdue, dismissed, or locally completed work as a zero or a grade exception.
+- Use unrounded intermediate values unless an explicitly configured source rule calls for rounding at that level.
+- Keep the quick sliders as an optional calculator using the active scenario as its baseline.
+- Only one quick-calculation basis is active at once: assignment point value or share of final grade.
+- Points-based previews use the selected category/period and its rules. Percentage-share previews model a separate hypothetical final-grade component rather than silently changing category weights.
+- Derive existing graded totals from complete gradebook data. Retire the current requirement to manually enter the existing points total for demo courses.
+- Keep quick previews separate from saved assignment changes until the student explicitly adds the hypothetical item/component to the scenario.
+- The score-needed calculator accepts a course target and a selected ungraded or hypothetical assignment, including finals.
+- Calculate the minimum permitted score meeting the target under the active rules and other hypothetical changes.
+- Report already-met, attainable, unattainable, and insufficient-data results distinctly. Allow above-maximum scores only where the configured extra-credit policy permits them.
+- Course goals accept percentages or configured letter grades. A letter-grade goal means the minimum percentage that reaches that letter band.
+- Store goals separately from recorded grades; goals never modify the baseline gradebook.
+- Calculate current-term unweighted and weighted GPA using configurable grade-point mappings, credits, and AP/Honors bonuses.
+- Show calculated recorded GPA and calculated projected GPA separately, including which courses and credits are counted.
+- Do not present the configurable GPA estimate as an official school-reported GPA. A school-specific scale is not currently supplied.
+- Do not add cumulative GPA or prior-term transcript entry in this scope.
+- To meet an overall GPA target, select one course and assignment. Hold every other course's active scenario fixed and solve for the selected assignment's required score.
+- Use the configured discrete grade-point bands when solving GPA targets; do not average course percentages as a substitute for GPA.
+- Show each course's timestamped grade history with its goal line.
+- Show a cross-course comparison of current, projected, and goal grades, with course/period selection where applicable.
+- Only actual timestamped grade observations populate recorded history. What-if edits and goals never create recorded-history points.
+- Label seeded historical snapshots as demo history. Do not reconstruct historical course grades from assignment due dates or today's grade.
+- When future source data lacks a required rule or complete baseline, keep the recorded grade visible and explain which projection data is missing.
+- Preserve responsive layouts, keyboard access, reduced-motion behavior, and all existing visual styles.
+- Leave the three unanswered interaction decisions explicitly open: assignment-score input format, Reset Everything scope, and goal granularity across periods.
+
+## Implementation plan
+
+- Modify `lib/types.ts`.
+  - Add optional assignment category/period identifiers without conflating assignment type with grading category.
+  - Keep the existing recorded course grade and assignment workflow fields compatible with other pages.
+- Create `lib/grades/types.ts`.
+  - Define immutable `GradebookSnapshot`, `GradebookEntry`, `GradingCategory`, `GradingPeriod`, `FinalGradeComponent`, `GradeScale`, and explicit grade-exception types.
+  - Represent source precision, score bounds/increments, category methods, drop policy, extra-credit policy, and rounding policy explicitly.
+  - Define `GradeScenario`, entry overrides, hypothetical entries/components, goals, GPA settings, timestamped observations, calculation diagnostics, and solver result unions.
+  - Separate recorded grade data, local assignment workflow, simulation state, and user calculation preferences.
+- Create `lib/grades/engine.ts`.
+  - Implement pure `calculateCategoryGrade`, `calculatePeriodGrade`, `calculateCourseGrade`, and `validateGradebookBaseline` functions.
+  - Exclude ungraded/excused items according to explicit rules; handle missing zeros, extra credit, and zero-point items under the configured policy.
+  - Re-evaluate automatic drops after hypothetical changes; avoid double-counting manually dropped items.
+  - Handle empty categories, zero weights, periods without grades, and unknown rules without silently inventing values.
+  - Return breakdowns, dropped-entry identities, completeness, and diagnostics alongside results.
+- Create `lib/grades/scenarios.ts`.
+  - Implement pure scenario reduction, overlay application, grade editing, drop/undrop, hypothetical add/rename/delete, and assignment/category/course resets.
+  - Key changes by stable source IDs and scope them to course/category/period.
+  - Ensure source objects and arrays are never mutated.
+- Create `lib/grades/gpa.ts`.
+  - Implement scale validation, percentage-to-letter/grade-point conversion, credit-weighted unweighted GPA, and configured course-level bonuses.
+  - Represent GPA exclusion/pass-fail policy explicitly; show missing credits/scales instead of assuming institutional rules.
+  - Compute recorded and projected GPA from the same settings and included course set.
+- Create `lib/grades/goals.ts`.
+  - Normalize percentage, letter-band, and GPA targets against the selected scales.
+  - Resolve a target GPA into eligible grade-point thresholds for the selected course while holding other course projections fixed.
+- Create `lib/grades/solver.ts`.
+  - Implement `solveAssignmentTarget` and `solveGpaTarget` through the same grade engine used by the UI.
+  - Respect valid score increments, bounds, extra-credit limits, category rules, and grading-period/final-component weights.
+  - Account for grade-point discontinuities and changes in automatic-drop selection.
+  - Do not assume global monotonicity without proving it for the selected rules.
+  - Use bounded candidate enumeration or verified rule breakpoints; round required scores upward to an allowed increment and recompute the result.
+  - Verify the returned score meets the target and that no lower permitted candidate does. Keep expensive searches cancelable if responsiveness testing requires it.
+- Create `lib/grades/history.ts`.
+  - Define history provenance and transform recorded observations, projected comparisons, and goal series for charts.
+  - Deduplicate by observation identity, order timestamps, preserve gaps, and separate grading periods.
+- Create `lib/grades/storage.ts`.
+  - Add a new versioned storage namespace for scenarios, goals, GPA settings, and projection visibility.
+  - Validate persisted data, preserve safe subsets, and handle blocked/quota-limited storage without losing in-memory usability.
+  - Preserve `campus-demo-v1` and theme/material settings; do not perform a branding/storage migration.
+  - Reconcile scenarios against a source snapshot identity; retain safe matching overrides and flag removed or changed source entries instead of silently applying stale changes.
+- Create `lib/mock-gradebooks.ts` and modify `lib/mock-data.ts`.
+  - Seed complete categories, periods, graded entries, scales, course credits/levels, and coherent historical demo snapshots.
+  - Expand demo coursework so recomputed baseline grades match the existing displayed course grades at their stated precision.
+  - Keep existing assignment IDs, titles, due behavior, and completion/dismissal state compatible.
+  - Include total-points and weighted-category courses plus representative advanced-rule fixtures.
+- Modify `components/demo-provider.tsx`.
+  - Expose readonly normalized demo gradebooks and historical observations.
+  - Keep grade source data separate from locally persisted assignment workflow state.
+  - Preserve existing saved workflow values by assignment ID and make newly seeded assignments available without resetting user state.
+  - Do not add a recorded-score setter or remote-grade mutation method.
+- Create `components/grade-planning-provider.tsx` and mount it in `app/layout.tsx` inside the existing data provider.
+  - Own per-course scenarios, goals, GPA preferences, and the projection-display preference.
+  - Expose pure recorded/projected selectors and hypothetical-only actions.
+  - Restore validated local state safely and avoid hydration flashes that briefly present projections as recorded grades.
+- Modify `components/grade-detail.tsx` and create `components/grade-scenario-controls.tsx`.
+  - Group rows by category/period with recorded scores always read-only.
+  - Add explicit What-if mode, hypothetical controls, add/drop/undrop actions, reset actions, and category/course comparisons.
+  - Label hypothetical rows and changed scores through text and icons as well as color.
+- Refactor `components/what-if-grades.tsx` and `lib/grade-projection.ts`.
+  - Replace the isolated percentage-only baseline with shared gradebook/scenario selectors.
+  - Retain the existing mutually exclusive sliders and integrate category/period/final-component selection.
+  - Route supported exact calculations through the grade engine; do not maintain divergent formulas for the same scenario.
+  - Keep the course-header anchor usable.
+- Create `components/grade-target-calculator.tsx` and `components/grade-goals.tsx`.
+  - Provide assignment/final and overall-GPA target modes with accessible inputs and explicit solver outcomes.
+  - Use source-configured grade scales and keep goals separate from score overrides.
+- Create `components/gpa-calculator.tsx`.
+  - Show recorded/projected current-term GPA, course contributions, included credits, and configurable mappings/bonuses.
+  - Keep settings changes local to the calculator; they cannot edit recorded course grades.
+- Create `components/grade-history-chart.tsx` and `components/grade-goal-chart.tsx`.
+  - Implement lightweight responsive SVG charts with shared data transforms, legends, accessible descriptions, and a readable table alternative.
+  - Use timestamp-based horizontal spacing, explicit missing-data states, percent/GPA-appropriate axes, and labels distinguishing recorded, projected, and goal values.
+  - Reuse current theme tokens; require no new chart dependency for these bounded views.
+- Modify `app/grades/page.tsx`, `components/course-header.tsx`, and the grades display within `components/dashboard.tsx`.
+  - Integrate the GPA/goals overview and cross-course comparisons.
+  - Read the shared projection preference and show labeled projections beside recorded grades when enabled.
+  - Keep course navigation, existing widgets, and recorded-grade labels intact.
+- Modify `app/globals.css` with scoped grade-planning styles.
+  - Reuse existing controls, cards, theme variables, and responsive conventions.
+  - Check compatibility with the concurrent digital-style work; avoid broad theme rewrites or unrelated edits.
+- Keep `lib/schoology-service.ts` as a future integration boundary.
+  - Document the normalized gradebook fields a future adapter must supply.
+  - Do not add authentication, live fetching, grade writes, or restore the retired transfer/extension integration.
+- Add `tests/grade-engine.test.mjs`, `tests/grade-scenarios.test.mjs`, `tests/grade-gpa.test.mjs`, `tests/grade-solver.test.mjs`, and `tests/grade-storage.test.mjs`.
+  - Follow the existing Node test approach and exercise the actual pure modules.
+  - Update `tests/grade-projection.test.mjs` for the refactored quick-preview behavior.
+- Update `package.json` with a focused grade-planning test command and `README.md` with the local/demo behavior and source contract.
+  - Do not add packages or change unrelated scripts unless implementation evidence requires them.
+
+## Implementation phases
+
+- Phase 1 — Establish rules and coherent data.
+  - Resolve the unanswered interaction choices or explicitly accept proposed defaults before their affected UI is finalized.
+  - Verify Schoology's automatic-drop selection/ties, missing/excused policies, extra credit, percentage item weighting, empty-category handling, and period rounding from primary sources.
+  - Inspect Bessy's publicly referenced calculation/modal chunks with REA only where useful; record unavailable or unproven behavior.
+  - Add immutable types, gradebook validation, realistic demo gradebooks, and history fixtures.
+  - Deliver a working read-only category/period gradebook whose calculated baseline agrees with displayed demo grades.
+- Phase 2 — Implement accurate grade calculations.
+  - Add category, period, course, exception, extra-credit, and automatic-drop calculations.
+  - Cover independently calculated examples and rule boundaries before exposing projections.
+  - Deliver correct recalculated grade breakdowns without any simulation editing.
+- Phase 3 — Implement saved what-if gradebooks.
+  - Add the scenario reducer, persistence, What-if mode, assignment/category reset actions, and hypothetical assignment controls.
+  - Add recorded/projected comparisons and the projection-visibility toggle across selected surfaces.
+  - Deliver multiple hypothetical changes that persist locally while source scores stay unchanged.
+- Phase 4 — Integrate quick estimates and assignment targets.
+  - Connect the quick sliders to active scenarios and add assignment/final required-score calculations.
+  - Deliver validated attainable/unattainable results under supported advanced rules.
+- Phase 5 — Add GPA and goals.
+  - Implement configurable weighted/unweighted current-term GPA, course goals, and the overall GPA target solver.
+  - Deliver selected-course/assignment solutions with all other course scenarios fixed.
+- Phase 6 — Add charts and complete verification.
+  - Add timestamped demo grade history, goal lines, and cross-course comparisons.
+  - Complete responsive, accessibility, persistence, theme, and regression checks.
+  - Report local implementation/build/browser verification separately from deployment or live Schoology verification.
+
+## Testing strategy
+
+- Verify source immutability with frozen baseline fixtures and before/after structural comparisons for every simulation action.
+- Assert that what-if edits, resets, GPA settings, and goals cannot change recorded scores, source grade exceptions, submissions, completion state, notifications, or history.
+- Test category and period membership, weighted totals, point aggregation, percentage averaging, and configured item weights.
+- Reproduce the official Schoology example: 12/13 and 11/13 in a 50%-weighted category, 15/17 in another 50%-weighted category; display 88.35% using unrounded intermediates.
+- Test missing zero versus ungraded blank, excused/exempt work, no graded items, zero total points, zero-weight categories, and absent rule data.
+- Test score-above-maximum extra credit and zero-point extra-credit items only under policies explicitly supporting them.
+- Test automatic drops after score edits, drop ties, manual exclusions combined with automatic drops, category resets, and the case where the remaining category becomes empty.
+- Verify score increments, finite-number validation, boundary letter grades, configured rounding, and grading-period/final-component combinations.
+- Confirm seeded demo baselines match recorded course grades and that historical snapshots are independently coherent.
+- Test multiple overrides, add/rename/delete, drop/undrop, per-entry/category/course resets, and scenario isolation between courses/periods.
+- Test current-term GPA with unequal credits and course exclusions.
+- Hand-check a GPA fixture: 4.0 for a one-credit course and 3.0 for a half-credit course gives 3.666666… before display rounding.
+- Verify configurable AP/Honors bonuses, plus/minus scales, missing credits, unknown grades, and explicit GPA exclusions.
+- Verify GPA target thresholds: two equally credited courses with the other fixed at 3.0 require 4.0 in the selected course for a 3.5 unweighted GPA; 3.8 is unattainable when the selected scale caps at 4.0.
+- Verify that course and GPA solvers use all active hypothetical edits and leave every other course scenario unchanged.
+- Compare solver results with an exhaustive reference over small fixtures, including drop-selection changes and discontinuous GPA bands.
+- Check minimum-score guarantees, already-met targets, zero-effective-weight assignments, impossible targets, and configured extra-credit bounds.
+- Test local storage restoration, invalid/older payloads, quota/storage denial, changed source snapshots, and preserved legacy workflow/theme/material settings.
+- Verify that refresh retains scenarios but does not silently enable editing; projection visibility remains independently controllable.
+- Verify graph points, timestamps, goals, legends, gaps, sorting, and table alternatives against the underlying data.
+- Confirm no scenario edit adds a recorded-history point and no date-only assignment is mistaken for a historical grade observation.
+- Browser-check the complete flow: enable mode, edit/add/drop/undrop, compare results, navigate, refresh, reset, solve a target, change projection visibility, configure GPA, and inspect charts.
+- Check desktop and the supplied 532×790 mobile viewport, keyboard-only operation, focus restoration, screen-reader labels, and reduced-motion settings.
+- Check every current visual style and light/dark mode, including concurrent digital-style work.
+- Inspect browser console errors and confirm there are no grade-write requests.
+- Run focused grade-planning tests, existing affected regression tests, TypeScript, edited-file ESLint, `git diff --check`, and a production webpack build.
+- Run the webpack build and standalone TypeScript check sequentially; both touch or depend on generated Next.js types.
+- Read relevant installed `node_modules/next/dist/docs/` guidance before implementation; preserve unrelated dirty files.
+
+## Open questions
+
+- Unanswered Q&A: Should hypothetical assignment scores accept earned points, percentages, or both? Proposed default: both with linked conversion.
+- Unanswered Q&A: Should Reset Everything clear only assignment changes, also goals, or also GPA settings? Proposed default: scenario changes only; goals/settings have separate resets.
+- Unanswered Q&A: Should goals be per selected grading period or separately configurable for periods and overall course? Proposed default: separate period and overall-course goals.
+- GPA configuration: No institutional conversion table, credit policy, AP/Honors bonuses, or pass/fail policy was supplied. Use a clearly identified configurable demo preset; exact school GPA parity requires those rules.
+- Source semantics: Verify remaining grading-rule details before claiming Schoology calculation parity. Implement only explicit, tested policies and report unsupported/unknown configurations.
+- Historical parity: Bessy's inspected public bundle establishes UI actions and a weighted-course final-calculator gate, not its full calculation engine or persistence behavior. Further public-artifact inspection may refine behavior; do not present unverified equivalence as established.
+- Initial demo history and grades must be complete and coherent. Future real history depends on timestamped source observations; live acquisition remains outside this plan.

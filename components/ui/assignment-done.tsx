@@ -3,10 +3,12 @@
 import { useState } from "react";
 import type { AssignmentStatus } from "@/lib/types";
 import { useDemo } from "../demo-provider";
+import { useTheme } from "../theme-provider";
 
 export function AssignmentDone({ id, status, title, compact = false }: { id: string; status: AssignmentStatus; title: string; compact?: boolean }) {
   const { setAssignmentStatus } = useDemo();
-  const checked = status === "submitted" || status === "graded";
+  const { coolness, visualStyle } = useTheme();
+  const checked = status === "done" || status === "submitted" || status === "graded";
   const locked = status === "graded";
   const [finishing, setFinishing] = useState(false);
   const visiblyChecked = checked || finishing;
@@ -29,9 +31,14 @@ export function AssignmentDone({ id, status, title, compact = false }: { id: str
           return;
         }
 
+        if (coolness !== "alive" || visualStyle === "professional") {
+          setAssignmentStatus(id, "done");
+          return;
+        }
+
         setFinishing(true);
         window.setTimeout(() => {
-          setAssignmentStatus(id, "submitted");
+          setAssignmentStatus(id, "done");
           setFinishing(false);
         }, 650);
       }}
