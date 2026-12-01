@@ -1,0 +1,13 @@
+"use client";
+import { useGradePlanning } from "./grade-planning-provider";
+import { historySeries, percentLabel } from "@/lib/grades/history";
+import { normalizeGoal } from "@/lib/grades/goals";
+import type { GradebookSnapshot } from "@/lib/grades/types";
+export function GradeHistoryChart({book,scope}:{book:GradebookSnapshot;scope:string}){
+  const {gradeHistory,state}=useGradePlanning();const series=historySeries(gradeHistory,book.courseId,scope==="overall"?null:scope);
+  const goal=normalizeGoal(state.goals[book.courseId]?.[scope],book.scale);
+  if(!series.length)return <section className="content-card gp-panel"><h2>Grade history</h2><p>No timestamped grade observations are available.</p></section>;
+  const first=Date.parse(series[0].timestamp),last=Date.parse(series[series.length-1].timestamp);const x=(time:string)=>50+(Date.parse(time)-first)/Math.max(1,last-first)*600;const maximum=Math.max(100,goal??0,...series.map(s=>s.value??0));const y=(n:number)=>190-n/maximum*160;
+  const segments:string[]=[];let path="";for(const o of series){if(o.value===null){if(path)segments.push(path);path="";}else path+=`${path?" L":"M"}${x(o.timestamp)},${y(o.value)}`;}if(path)segments.push(path);
+  return <section className="content-card gp-panel"><h2>Grade history</h2><p className="muted-copy">Seeded demo observations · recorded grades only. Dashed line: saved goal.</p><svg className="gp-chart" viewBox="0 0 700 240" role="img" aria-label={`Demo grade history for ${scope=== "overall"?"overall course":scope}, from ${series[0].timestamp.slice(0,10)} to ${series.at(-1)!.timestamp.slice(0,10)}. Values in the table below.`}>{[0,maximum/2,maximum].map(n=><g key={n}><line x1="50" x2="650" y1={y(n)} y2={y(n)} className="gp-gridline"/><text x="5" y={y(n)+4}>{n.toFixed(0)}%</text></g>)}{goal!==null&&<line x1="50" x2="650" y1={y(goal)} y2={y(goal)} className="gp-goal-line"/>}{segments.map((d,i)=><path key={i} d={d} className="gp-history-line"/>)}{series.filter(o=>o.value!==null).map(o=><circle key={o.id} cx={x(o.timestamp)} cy={y(o.value!)} r="4" className="gp-history-dot"/>)}<text x="50" y="225">{series[0].timestamp.slice(0,10)}</text><text x="650" y="225" textAnchor="end">{series.at(-1)!.timestamp.slice(0,10)}</text></svg><details><summary>View history table</summary><div className="gp-table-scroll"><table className="grade-table"><thead><tr><th>Observation (UTC)</th><th>Recorded demo</th><th>Goal</th></tr></thead><tbody>{series.map(o=><tr key={o.id}><td>{o.timestamp.replace("T"," ").replace("Z"," UTC")}</td><td>{percentLabel(o.value)}</td><td>{percentLabel(goal)}</td></tr>)}</tbody></table></div></details></section>;
+}

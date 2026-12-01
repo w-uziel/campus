@@ -1,17 +1,18 @@
 "use client";
 
+import { useTheme } from "../theme-provider";
 import { usePathname } from "next/navigation";
 
 type DoodleName = "coffee" | "eyes" | "lightning" | "orbit" | "spiral" | "worm";
 
 const notes = {
-  home: ["dashboard ≠ progress", "3 unread? emotionally, 300", "look busy!!", "organized chaos →"],
-  assignments: ["due 11:59 = start 11:58", "rubric? never met her", "small task (ominous)", "submit first. panic later."],
-  calendar: ["free time (mythical creature)", "future me has this", "← absolutely no plans here", "time is a social construct"],
-  grades: ["character development", "A for audacity", "do NOT calculate the average", "numbers with consequences →"],
-  courses: ["attendance is a love language", "syllabus speedrun", "knowledge probably lives here", "pretend this is highlighted"],
-  notifications: ["every ping is personal", "seen ≠ processed", "tiny red dot, huge emotional impact", "good news? statistically unlikely"],
-  settings: ["danger: buttons with consequences", "have you tried turning school off?", "do not touch (touch)", "configuration station →"],
+  home: ["opening this counts as studying", "3 unread. none of my business.", "looking busy is a transferable skill", "if anyone asks, i have a system"],
+  assignments: ["due tonight. discovered tonight.", "rubric written by an escape-room designer", "worth 5 points. costs 5 years.", "submit first. proofread in hindsight."],
+  calendar: ["wow, another rectangle of obligation", "future me has filed a complaint", "← blank space reserved for staring at a wall", "thursday again. suspicious."],
+  grades: ["refreshing will not raise it", "bold of this number to judge me", "weighted average, unweighted dread", "please enjoy this single-digit plot twist →"],
+  courses: ["this tab has been open since september", "syllabus: terms & conditions, but longer", "one of these has homework in it", "participation pending personality update"],
+  notifications: ["marked as read. absolutely not absorbed.", "a ping with paperwork attached", "tiny red dot demanding tribute", "important update about another update"],
+  settings: ["great place to make things worse", "toggle until morale improves", "preferences: evidence i was here", "factory defaults had a point →"],
 } as const;
 
 function sectionFor(pathname: string): keyof typeof notes {
@@ -65,8 +66,10 @@ function Doodle({ name, className }: { name: DoodleName; className: string }) {
 
 export function ChaosLayer() {
   const pathname = usePathname();
+  const { visualStyle } = useTheme();
   const section = sectionFor(pathname);
   const copy = notes[section];
+  if (visualStyle !== "sketch") return null;
 
   return (
     <div className={`chaos-layer chaos-${section}`} aria-hidden="true" key={pathname}>

@@ -1,0 +1,9 @@
+# Keep local credentials, research, backups, and test artifacts off deployment uploads.
+.env*
+!.env.example
+tmp/
+tests/
+blueprint/
+docs/
+GLew18-workspace/
+*.tsbuildinfo
